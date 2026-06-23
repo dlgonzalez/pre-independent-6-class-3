@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PI6 – Class 3</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1a2e;color:#e8edf5;min-height:100vh}
+.app{max-width:900px;margin:0 auto;padding:1.5rem}
+
+/* NAV */
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:8px}
+.course-tag{background:#1e3a6e;color:#7eb3f5;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 14px;border-radius:20px}
+.progress-bar{display:flex;gap:6px}
+.pb-dot{width:10px;height:10px;border-radius:50%;background:#1e3a6e;cursor:pointer;transition:.2s}
+.pb-dot.done{background:#27ae60}
+.pb-dot.active{background:#f39c12;transform:scale(1.3)}
+
+/* SECTION SYSTEM */
+.section{display:none;animation:fadeIn .3s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARD */
+.card{background:#162035;border:1px solid #1e3a6e;border-radius:14px;padding:1.5rem;margin-bottom:1rem}
+.card-navy{background:#0d1829;border-color:#1a2f52}
+
+/* HEADERS */
+.section-title{font-size:1.4rem;font-weight:700;margin-bottom:.3rem}
+.section-sub{color:#7eb3f5;font-size:14px;margin-bottom:1.25rem}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:3px 12px;border-radius:20px;margin-bottom:.75rem}
+.tag-warm{background:#3d2000;color:#f39c12;border:1px solid #7a4500}
+.tag-grammar{background:#001a3d;color:#7eb3f5;border:1px solid #1e5090}
+.tag-writing{background:#003320;color:#2ecc71;border:1px solid #0a6640}
+.tag-speaking{background:#3a0020;color:#e88fc0;border:1px solid #7a1040}
+.tag-wrap{background:#1a0040;color:#b09aea;border:1px solid #4a2a90}
+
+/* TIMER */
+.timer-box{display:flex;align-items:center;gap:10px;background:#0d1829;border:1px solid #1e3a6e;border-radius:10px;padding:.6rem 1rem;margin-bottom:1rem;width:fit-content}
+.timer-display{font-size:1.3rem;font-weight:700;color:#f39c12;font-variant-numeric:tabular-nums;min-width:50px}
+.timer-display.urgent{color:#e74c3c;animation:pulse .5s infinite alternate}
+@keyframes pulse{from{opacity:1}to{opacity:.5}}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600;transition:.15s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:#1e5090;color:#fff}
+.btn-primary:hover{background:#2a6ab8}
+.btn-green{background:#1a6e3a;color:#fff}
+.btn-green:hover{background:#228f4a}
+.btn-amber{background:#7a4500;color:#fff}
+.btn-amber:hover{background:#9a5a00}
+.btn-outline{background:transparent;color:#7eb3f5;border:1px solid #1e3a6e}
+.btn-outline:hover{background:#1e3a6e}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-nav{background:#1a2f52;color:#e8edf5;padding:10px 20px;border-radius:10px;border:none;cursor:pointer;font-size:14px;font-weight:600;transition:.15s}
+.btn-nav:hover{background:#1e3a6e}
+.btn-nav.next{background:#1e5090;color:#fff}
+.btn-nav.next:hover{background:#2a6ab8}
+.nav-row{display:flex;gap:10px;justify-content:space-between;margin-top:1.5rem}
+
+/* GAME: PREFIX RACE */
+.prefix-race-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:1rem 0}
+.word-card{background:#0d1829;border:2px solid #1e3a6e;border-radius:10px;padding:.9rem 1rem;cursor:pointer;transition:.2s;text-align:center}
+.word-card:hover{border-color:#3a7ad4;background:#111f3a}
+.word-card.correct{border-color:#27ae60;background:#0a2e18}
+.word-card.wrong{border-color:#e74c3c;background:#2e0a0a;animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.word-card .w-root{font-size:1rem;font-weight:600;color:#e8edf5}
+.word-card .w-chosen{font-size:.8rem;color:#7eb3f5;margin-top:4px;min-height:16px}
+.prefix-opts{display:flex;gap:8px;justify-content:center;margin:1rem 0}
+.prefix-btn{padding:8px 22px;border-radius:8px;border:2px solid #1e3a6e;background:#0d1829;color:#7eb3f5;font-size:1rem;font-weight:700;cursor:pointer;transition:.15s}
+.prefix-btn:hover{background:#1e3a6e;color:#fff}
+.prefix-btn.selected{background:#1e5090;border-color:#3a7ad4;color:#fff}
+.score-badge{background:#f39c12;color:#0f1a2e;font-weight:700;border-radius:20px;padding:4px 14px;font-size:13px}
+
+/* GAME: MEANING MATCH */
+.meaning-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:1rem 0}
+.m-card{background:#0d1829;border:2px solid #1e3a6e;border-radius:10px;padding:1rem;font-size:14px;color:#c8d8f0;cursor:pointer;transition:.2s;min-height:70px;display:flex;align-items:center}
+.m-card:hover{border-color:#3a7ad4;background:#111f3a}
+.m-card.selected{border-color:#f39c12;background:#1a1400}
+.m-card.matched-a{border-color:#27ae60;background:#0a2e18;cursor:default}
+.m-card.matched-b{border-color:#27ae60;background:#0a2e18;cursor:default}
+.m-card.wrong-flash{border-color:#e74c3c;animation:shake .3s}
+
+/* VERB REVEAL TABLE */
+.verb-table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:14px}
+.verb-table th{background:#0d1829;color:#7eb3f5;padding:10px 12px;text-align:left;font-weight:600;border-bottom:1px solid #1e3a6e}
+.verb-table td{padding:10px 12px;border-bottom:1px solid #111f3a;vertical-align:top}
+.verb-table tr:last-child td{border-bottom:none}
+.verb-pill{display:inline-block;background:#001a3d;color:#7eb3f5;border:1px solid #1e5090;border-radius:6px;padding:2px 10px;font-weight:700;font-size:13px}
+.reveal-btn{background:#0d1829;border:1px solid #1e3a6e;color:#7eb3f5;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
+.reveal-btn:hover{background:#1e3a6e}
+.hidden-meaning{display:none;color:#2ecc71;margin-top:4px;font-style:italic;font-size:13px}
+
+/* FILL IN THE BLANK */
+.fib-item{background:#0d1829;border:1px solid #1e3a6e;border-radius:10px;padding:.9rem 1.1rem;margin-bottom:.75rem;font-size:15px;color:#c8d8f0;line-height:1.8}
+.fib-input{background:#111f3a;border:1px solid #1e5090;border-radius:6px;color:#fff;padding:3px 10px;font-size:15px;width:150px;outline:none}
+.fib-input:focus{border-color:#3a7ad4}
+.fib-input.correct{border-color:#27ae60;background:#0a2e18;color:#2ecc71}
+.fib-input.wrong{border-color:#e74c3c;background:#2e0a0a}
+.fib-hint{font-size:12px;color:#7eb3f5;margin-left:6px}
+
+/* SENTENCE TYPES */
+.stype-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:1rem 0}
+.st-card{border-radius:10px;padding:1rem;font-size:13px;border:1px solid}
+.st1{background:#001a08;border-color:#0a5a20;color:#2ecc71}
+.st2{background:#001a3d;border-color:#0a3a7a;color:#7eb3f5}
+.st3{background:#2a1500;border-color:#6a3500;color:#f39c12}
+.st4{background:#1a0030;border-color:#4a0080;color:#b09aea}
+.st5{background:#2a000a;border-color:#6a0020;color:#e88fc0}
+.st-label{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.st-ex{font-style:italic;opacity:.85}
+
+/* BLOG BUILDER */
+.blog-area{width:100%;background:#0d1829;border:1px solid #1e3a6e;border-radius:10px;padding:1rem;color:#e8edf5;font-size:14px;line-height:1.7;resize:vertical;min-height:180px;outline:none;font-family:inherit}
+.blog-area:focus{border-color:#3a7ad4}
+.checklist-item{display:flex;align-items:flex-start;gap:10px;padding:6px 0;font-size:14px;color:#c8d8f0;border-bottom:1px solid #111f3a}
+.checklist-item:last-child{border-bottom:none}
+.check-box{width:20px;height:20px;border:2px solid #1e5090;border-radius:5px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;margin-top:1px}
+.check-box.checked{background:#1e5090;border-color:#3a7ad4}
+.check-box.checked::after{content:'✓';color:#fff;font-size:12px;font-weight:700}
+.word-counter{font-size:12px;color:#7eb3f5;margin-top:4px}
+
+/* WORLD CUP */
+.wc-banner{background:linear-gradient(135deg,#003320 0%,#0d1829 60%,#1a0030 100%);border:1px solid #0a5a20;border-radius:14px;padding:1.25rem 1.5rem;margin-bottom:1rem;display:flex;align-items:center;gap:14px}
+.wc-emoji{font-size:2.5rem}
+.wc-title{font-size:1.2rem;font-weight:700;color:#2ecc71}
+.wc-sub{font-size:13px;color:#9fe1cb;margin-top:2px}
+
+.focus-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:1rem 0}
+.focus-card{background:#0d1829;border:1px solid #1e3a6e;border-radius:10px;padding:1rem;font-size:13px}
+.focus-card .f-icon{font-size:1.4rem;margin-bottom:6px}
+.focus-card .f-title{font-weight:700;color:#e8edf5;font-size:13px;margin-bottom:4px}
+.focus-card .f-desc{color:#8aa4c8;font-size:12px}
+
+.steps-list{list-style:none;margin:1rem 0}
+.steps-list li{display:flex;align-items:flex-start;gap:12px;padding:.7rem 0;border-bottom:1px solid #111f3a;font-size:14px;color:#c8d8f0}
+.steps-list li:last-child{border-bottom:none}
+.step-num{background:#1e5090;color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:1px}
+
+/* PHRASE BANK */
+.phrase-bank{background:#1a0040;border:1px solid #4a2a90;border-radius:10px;padding:1rem 1.25rem;margin-top:.75rem}
+.phrase-bank h3{color:#b09aea;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.phrase-pills{display:flex;flex-wrap:wrap;gap:6px}
+.ph-pill{background:#0d0020;border:1px solid #4a2a90;color:#b09aea;border-radius:20px;padding:4px 12px;font-size:13px;font-style:italic}
+
+/* EXIT */
+.exit-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:1rem}
+.exit-card{background:#0d1829;border:1px solid #4a2a90;border-radius:12px;padding:1.1rem;text-align:center}
+.exit-num{font-size:2rem;font-weight:700;color:#b09aea}
+.exit-desc{font-size:13px;color:#8aa4c8;margin-top:6px}
+
+/* SPINNER */
+.spinner-wrap{display:flex;flex-direction:column;align-items:center;gap:1rem;margin:1rem 0}
+.spinner-display{font-size:2rem;font-weight:700;color:#f39c12;background:#0d1829;border:2px solid #f39c12;border-radius:12px;padding:.75rem 2rem;min-width:200px;text-align:center;min-height:64px;display:flex;align-items:center;justify-content:center;transition:.2s}
+
+/* AGENDA PILLS */
+.agenda-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.25rem}
+.ag-pill{border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600}
+.ag1{background:#1a3060;color:#7eb3f5}
+.ag2{background:#003320;color:#2ecc71}
+.ag3{background:#2a1500;color:#f39c12}
+.ag4{background:#2a000a;color:#e88fc0}
+.ag5{background:#1a0040;color:#b09aea}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .prefix-race-grid,.meaning-cards,.stype-cards,.focus-grid,.exit-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <span class="course-tag">Pre-Independent 6 · Class 3</span>
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- ─────────────────────────── SECTION 0: COVER ─────────────────────────── -->
+  <div class="section active" id="sec0">
+    <div class="card" style="text-align:center;padding:2.5rem 2rem">
+      <div style="font-size:3rem;margin-bottom:.75rem">🌍</div>
+      <div class="section-title" style="font-size:1.8rem;margin-bottom:.4rem">Blending Worlds</div>
+      <p style="color:#7eb3f5;margin-bottom:.25rem">Unit 3 · Lesson 1 — Class 3</p>
+      <p style="color:#5a7aaa;font-size:13px;margin-bottom:1.5rem">Grammar · Writing · Speaking</p>
+      <div class="agenda-row" style="justify-content:center">
+        <span class="ag-pill ag1">🔥 Warm-up 10'</span>
+        <span class="ag-pill ag2">📐 Grammar 25'</span>
+        <span class="ag-pill ag3">✍️ Writing 25'</span>
+        <span class="ag-pill ag4">⚽ Speaking 30'</span>
+        <span class="ag-pill ag5">🎯 Wrap-up 10'</span>
+      </div>
+      <div style="margin:1.25rem 0;text-align:left;background:#0d1829;border-radius:10px;padding:1rem 1.25rem;border:1px solid #1e3a6e">
+        <p style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#7eb3f5;margin-bottom:.6rem">Class objectives</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;color:#c8d8f0">
+          <div>📐 Use gerunds/infinitives with meaning change</div>
+          <div>✍️ Write a blog post with sentence variety</div>
+          <div>⚽ Present your World Cup country</div>
+          <div>🔁 Review vocabulary from Classes 1 & 2</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="font-size:15px;padding:12px 32px" onclick="goTo(1)">Start class →</button>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────── SECTION 1: WARM-UP ─────────────────────────── -->
+  <div class="section" id="sec1">
+    <span class="tag tag-warm">🔥 Warm-up</span>
+    <div class="section-title">Prefix Race ⚡</div>
+    <div class="section-sub">In Classes 1 & 2 you learned prefixes <strong>un-, in-, im-</strong>. Let's see how much you remember!</div>
+
+    <div class="timer-box">
+      <span style="font-size:13px;color:#7eb3f5">Time:</span>
+      <span class="timer-display" id="t1">3:00</span>
+      <button class="btn btn-sm btn-amber" onclick="startTimer('t1',180)">Start</button>
+      <button class="btn btn-sm btn-outline" onclick="resetTimer('t1',180)">Reset</button>
+    </div>
+
+    <div class="card">
+      <p style="font-size:14px;color:#8aa4c8;margin-bottom:1rem">Click a word card, then choose the correct prefix. Get as many right as you can before the timer runs out!</p>
+
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:1rem;flex-wrap:wrap">
+        <span style="font-size:13px;color:#7eb3f5">Choose prefix:</span>
+        <div class="prefix-opts" style="margin:0">
+          <button class="prefix-btn" id="pfx-un" onclick="selectPrefix('un-')">un-</button>
+          <button class="prefix-btn" id="pfx-in" onclick="selectPrefix('in-')">in-</button>
+          <button class="prefix-btn" id="pfx-im" onclick="selectPrefix('im-')">im-</button>
+        </div>
+        <span id="prefix-score" class="score-badge" style="display:none">0 / 8</span>
+      </div>
+
+      <div class="prefix-race-grid" id="prefixGrid"></div>
+      <div id="prefix-feedback" style="margin-top:.75rem;font-size:14px;min-height:20px;color:#2ecc71"></div>
+    </div>
+
+    <div class="card" style="margin-top:.5rem">
+      <p style="font-weight:600;margin-bottom:.5rem">💬 Quick recall — breakout rooms (3 min)</p>
+      <p style="font-size:14px;color:#c8d8f0">In your breakout room, share: <em>"I remember feeling/seeing something interesting about another culture when…"</em></p>
+      <p style="font-size:13px;color:#7eb3f5;margin-top:.5rem">Use one of these phrases to start:</p>
+      <div class="phrase-pills" style="margin-top:.4rem">
+        <span class="ph-pill" style="background:#001a3d;border-color:#1e5090;color:#7eb3f5">I'll never forget…</span>
+        <span class="ph-pill" style="background:#001a3d;border-color:#1e5090;color:#7eb3f5">I remember feeling…</span>
+        <span class="ph-pill" style="background:#001a3d;border-color:#1e5090;color:#7eb3f5">I had to stop and think when…</span>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-nav" onclick="goTo(0)">← Back</button>
+      <button class="btn-nav next" onclick="goTo(2)">Grammar →</button>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────── SECTION 2: GRAMMAR ─────────────────────────── -->
+  <div class="section" id="sec2">
+    <span class="tag tag-grammar">📐 Grammar</span>
+    <div class="section-title">Gerunds & Infinitives — Changes in Meaning</div>
+    <div class="section-sub">Some verbs change their meaning depending on which form follows them.</div>
+
+    <!-- PART A: DISCOVER -->
+    <div class="card">
+      <p style="font-weight:600;margin-bottom:.75rem">Part A — Discover the patterns</p>
+      <p style="font-size:14px;color:#8aa4c8;margin-bottom:.75rem">These sentences are from the listening. Click <em>Reveal meaning</em> to see how the form changes the meaning.</p>
+
+      <table class="verb-table">
+        <thead><tr><th>Verb</th><th>Gerund example</th><th>Infinitive example</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="verb-pill">remember</span></td>
+            <td>
+              <em>"I remember <u>being surprised</u>."</em>
+              <div><button class="reveal-btn" onclick="reveal(this)">Reveal meaning</button>
+              <div class="hidden-meaning">→ memory of the past ✓</div></div>
+            </td>
+            <td>
+              <em>"Remember <u>to respect</u> this tradition."</em>
+              <div><button class="reveal-btn" onclick="reveal(this)">Reveal meaning</button>
+              <div class="hidden-meaning">→ future reminder / obligation ✓</div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="verb-pill">forget</span></td>
+            <td>
+              <em>"I'll never forget <u>feeling</u> uncomfortable."</em>
+              <div><button class="reveal-btn" onclick="reveal(this)">Reveal meaning</button>
+              <div class="hidden-meaning">→ unforgettable past memory ✓</div></div>
+            </td>
+            <td>
+              <em>"Don't forget <u>to call</u> us."</em>
+              <div><button class="reveal-btn" onclick="reveal(this)">Reveal meaning</button>
+              <div class="hidden-meaning">→ don't miss this future action ✓</div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="verb-pill">stop</span></td>
+            <td>
+              <em>"I stopped <u>eating</u> meat 10 years ago."</em>
+              <div><button class="reveal-btn" onclick="reveal(this)">Reveal meaning</button>
+              <div class="hidden-meaning">→ ended a habit permanently ✓</div></div>
+            </td>
+            <td>
+              <em>"I stopped <u>to appreciate</u> my experience."</em>
+              <div><button class="reveal-btn" onclick="reveal(this)">Reveal meaning</button>
+              <div class="hidden-meaning">→ paused to do something else ✓</div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="verb-pill">go on</span></td>
+            <td>
+              <em>"We went on <u>feeding</u> each other."</em>
+              <div><button class="reveal-btn" onclick="reveal(this)">Reveal meaning</button>
+              <div class="hidden-meaning">→ continued the same action ✓</div></div>
+            </td>
+            <td>
+              <em>"I went on <u>to write</u> a blog."</em>
+              <div><button class="reveal-btn" onclick="reveal(this)">Reveal meaning</button>
+              <div class="hidden-meaning">→ moved on to a new/different action ✓</div></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PART B: MEANING MATCH GAME -->
+    <div class="card">
+      <p style="font-weight:600;margin-bottom:.5rem">Part B — Meaning Match 🎮</p>
+      <p style="font-size:14px;color:#8aa4c8;margin-bottom:1rem">Match each sentence to its correct meaning. Click one card on the left, then one on the right.</p>
+      <div id="matchGame">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="matchGrid"></div>
+        <div id="matchFeedback" style="margin-top:.75rem;font-size:14px;min-height:20px"></div>
+        <div style="margin-top:.75rem">
+          <span id="matchScore" style="color:#f39c12;font-weight:600;font-size:14px"></span>
+          <button class="btn btn-sm btn-outline" style="margin-left:10px" onclick="initMatch()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PART C: FILL IN THE BLANK -->
+    <div class="card">
+      <p style="font-weight:600;margin-bottom:.5rem">Part C — Complete the sentences <span style="font-size:12px;font-weight:400;color:#7eb3f5">(Book p.160 Ex. B)</span></p>
+      <p style="font-size:14px;color:#8aa4c8;margin-bottom:.75rem">Write the correct gerund or infinitive form. Press Enter or click Check to see feedback.</p>
+
+      <div class="timer-box">
+        <span style="font-size:13px;color:#7eb3f5">Solo time:</span>
+        <span class="timer-display" id="t2">4:00</span>
+        <button class="btn btn-sm btn-amber" onclick="startTimer('t2',240)">Start</button>
+        <button class="btn btn-sm btn-outline" onclick="resetTimer('t2',240)">Reset</button>
+      </div>
+
+      <div id="fibContainer"></div>
+      <button class="btn btn-green" style="margin-top:.75rem" onclick="checkFib()">Check answers ✓</button>
+      <div id="fibResult" style="margin-top:.5rem;font-size:14px;min-height:16px"></div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-nav" onclick="goTo(1)">← Warm-up</button>
+      <button class="btn-nav next" onclick="goTo(3)">Writing →</button>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────── SECTION 3: WRITING ─────────────────────────── -->
+  <div class="section" id="sec3">
+    <span class="tag tag-writing">✍️ Writing</span>
+    <div class="section-title">Blog Post — Sentence Variety</div>
+    <div class="section-sub">Good informal writing uses 5 sentence types to keep readers engaged.</div>
+
+    <div class="card">
+      <p style="font-weight:600;margin-bottom:.75rem">The 5 sentence types — from Ariadne's blog</p>
+      <div class="stype-cards">
+        <div class="st-card st1">
+          <div class="st-label">1. Simple sentence</div>
+          <div class="st-ex">"Adults don't generally eat a large breakfast."</div>
+        </div>
+        <div class="st-card st2">
+          <div class="st-label">2. Complex sentence with examples</div>
+          <div class="st-ex">"…countries such as Spain and Italy."</div>
+        </div>
+        <div class="st-card st3">
+          <div class="st-label">3. Interesting / funny fact !</div>
+          <div class="st-ex">"They often start preparing very early in the morning!"</div>
+        </div>
+        <div class="st-card st4">
+          <div class="st-label">4. Personal opinion</div>
+          <div class="st-ex">"I like the fact that families eat together."</div>
+        </div>
+        <div class="st-card st5 st-wide" style="grid-column:span 2">
+          <div class="st-label">5. Question for readers</div>
+          <div class="st-ex">"Does anyone else have interesting information on eating habits?"</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p style="font-weight:600;margin-bottom:.4rem">Your turn: Respond to Ariadne's blog ✍️</p>
+      <p style="font-size:13px;color:#8aa4c8;margin-bottom:.75rem">Write <strong>150–200 words</strong> about eating habits in Colombia (or your city/region). Use all 5 sentence types and at least one gerund/infinitive structure from the grammar section.</p>
+
+      <div class="timer-box">
+        <span style="font-size:13px;color:#7eb3f5">Writing time:</span>
+        <span class="timer-display" id="t3">12:00</span>
+        <button class="btn btn-sm btn-amber" onclick="startTimer('t3',720)">Start</button>
+        <button class="btn btn-sm btn-outline" onclick="resetTimer('t3',720)">Reset</button>
+      </div>
+
+      <textarea class="blog-area" id="blogText" placeholder="Hi Ariadne,&#10;&#10;I grew up in Colombia, so I know our eating habits really well…" oninput="countWords()"></textarea>
+      <div class="word-counter" id="wordCount">0 words</div>
+
+      <div style="margin-top:1rem">
+        <p style="font-size:13px;font-weight:600;color:#7eb3f5;margin-bottom:.5rem">Self-check — click each box when you've included it:</p>
+        <div id="blogChecklist">
+          <div class="checklist-item"><div class="check-box" onclick="toggleCheck(this)"></div><span>Simple sentence with basic information</span></div>
+          <div class="checklist-item"><div class="check-box" onclick="toggleCheck(this)"></div><span>Complex sentence with <em>such as</em> or <em>for example</em></span></div>
+          <div class="checklist-item"><div class="check-box" onclick="toggleCheck(this)"></div><span>Interesting or funny fact (use an exclamation mark!)</span></div>
+          <div class="checklist-item"><div class="check-box" onclick="toggleCheck(this)"></div><span>Personal opinion (<em>I like the fact that…</em>)</span></div>
+          <div class="checklist-item"><div class="check-box" onclick="toggleCheck(this)"></div><span>Closing question for the reader</span></div>
+          <div class="checklist-item"><div class="check-box" onclick="toggleCheck(this)"></div><span>At least one gerund/infinitive structure (remember + -ing / forget to + verb…)</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-navy" style="border-color:#0a5a20">
+      <p style="font-weight:600;margin-bottom:.4rem">Peer review — breakout rooms <span style="font-size:12px;font-weight:400;color:#7eb3f5">(5 min)</span></p>
+      <p style="font-size:14px;color:#c8d8f0">Share your post with a partner. Can you identify which sentence type is which in their writing? Give one suggestion to improve it.</p>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-nav" onclick="goTo(2)">← Grammar</button>
+      <button class="btn-nav next" onclick="goTo(4)">⚽ Speaking →</button>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────── SECTION 4: SPEAKING / WORLD CUP ─────────────────────────── -->
+  <div class="section" id="sec4">
+    <span class="tag tag-speaking">⚽ Speaking — World Cup Showcase</span>
+    <div class="section-title">Your Country Presentation</div>
+
+    <div class="wc-banner">
+      <div class="wc-emoji">🏆</div>
+      <div>
+        <div class="wc-title">FIFA World Cup 2026 — Colombo Inter-Group Activity</div>
+        <div class="wc-sub">Your group has been assigned a country. Research it, prepare it — and present it today!</div>
+      </div>
+    </div>
+
+    <!-- COUNTRY SPINNER -->
+    <div class="card">
+      <p style="font-weight:600;margin-bottom:.5rem">🎯 Don't know your country yet? Spin it!</p>
+      <p style="font-size:13px;color:#8aa4c8;margin-bottom:.75rem">If your teacher hasn't assigned countries yet, use this spinner. Each group clicks once.</p>
+      <div class="spinner-wrap">
+        <div class="spinner-display" id="spinnerDisplay">?</div>
+        <button class="btn btn-green" onclick="spinCountry()">🌀 Spin country</button>
+      </div>
+    </div>
+
+    <!-- FOCUS AREAS -->
+    <div class="card">
+      <p style="font-weight:600;margin-bottom:.75rem">What to research — 4 focus areas</p>
+      <div class="focus-grid">
+        <div class="focus-card"><div class="f-icon">⚽</div><div class="f-title">Soccer history</div><div class="f-desc">Famous players, World Cup wins, playing style, biggest rivals</div></div>
+        <div class="focus-card"><div class="f-icon">🍽️</div><div class="f-title">Food culture</div><div class="f-desc">What do fans eat? Traditional dishes? Any customs around game day?</div></div>
+        <div class="focus-card"><div class="f-icon">🎉</div><div class="f-title">Fan culture</div><div class="f-desc">Celebrations, chants, traditions — what makes their fans unique?</div></div>
+        <div class="focus-card"><div class="f-icon">💡</div><div class="f-title">Surprising fact</div><div class="f-desc">One cultural or soccer fact that will genuinely surprise your classmates</div></div>
+      </div>
+    </div>
+
+    <!-- BREAKOUT PREP -->
+    <div class="card" style="border-color:#0a5a20">
+      <p style="font-weight:600;margin-bottom:.5rem">Breakout room prep</p>
+      <div class="timer-box">
+        <span style="font-size:13px;color:#7eb3f5">Prep time:</span>
+        <span class="timer-display" id="t4">15:00</span>
+        <button class="btn btn-sm btn-amber" onclick="startTimer('t4',900)">Start</button>
+        <button class="btn btn-sm btn-outline" onclick="resetTimer('t4',900)">Reset</button>
+      </div>
+      <ul class="steps-list">
+        <li><div class="step-num">1</div><span>Divide the 4 focus areas among your group. Research quickly on your phones.</span></li>
+        <li><div class="step-num">2</div><span>Use bullet notes — not a full script. 2–3 key facts per area is enough.</span></li>
+        <li><div class="step-num">3</div><span>Use <strong>at least one gerund or infinitive structure</strong> in your section (see phrase bank below).</span></li>
+        <li><div class="step-num">4</div><span>Prepare a closing question to ask the class at the end of your presentation.</span></li>
+      </ul>
+    </div>
+
+    <!-- PRESENTATION TIME -->
+    <div class="card" style="border-color:#1e5090">
+      <p style="font-weight:600;margin-bottom:.5rem">Presentations — main room</p>
+      <div class="timer-box">
+        <span style="font-size:13px;color:#7eb3f5">Per group:</span>
+        <span class="timer-display" id="t5">2:30</span>
+        <button class="btn btn-sm btn-amber" onclick="startTimer('t5',150)">Start</button>
+        <button class="btn btn-sm btn-outline" onclick="resetTimer('t5',150)">Reset</button>
+      </div>
+      <ul class="steps-list">
+        <li><div class="step-num">5</div><span>Each group presents for <strong>2–3 minutes</strong>. Cover all 4 areas and end with your question.</span></li>
+        <li><div class="step-num">6</div><span><strong>Listeners:</strong> type one thing you didn't know in the chat. React with 🤯 to the most surprising fact.</span></li>
+      </ul>
+    </div>
+
+    <div class="phrase-bank">
+      <h3>Use these phrases in your presentation</h3>
+      <div class="phrase-pills">
+        <span class="ph-pill">I remember reading that…</span>
+        <span class="ph-pill">I'll never forget watching…</span>
+        <span class="ph-pill">They went on to win…</span>
+        <span class="ph-pill">Fans stopped to celebrate when…</span>
+        <span class="ph-pill">What's interesting is that…</span>
+        <span class="ph-pill">Did you know that…?</span>
+        <span class="ph-pill">Something we found surprising was…</span>
+        <span class="ph-pill">They stopped eating… and started…</span>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-nav" onclick="goTo(3)">← Writing</button>
+      <button class="btn-nav next" onclick="goTo(5)">Wrap-up →</button>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────── SECTION 5: WRAP-UP ─────────────────────────── -->
+  <div class="section" id="sec5">
+    <span class="tag tag-wrap">🎯 Wrap-up</span>
+    <div class="section-title">Before you go...</div>
+    <div class="section-sub">Three quick things to close the class.</div>
+
+    <div class="exit-grid">
+      <div class="exit-card">
+        <div class="exit-num">1</div>
+        <div class="exit-desc">Write one sentence in the chat using <em>remember, forget, stop</em>, or <em>go on</em> about today's class or your country.</div>
+      </div>
+      <div class="exit-card">
+        <div class="exit-num">2</div>
+        <div class="exit-desc">Which country's presentation surprised you the most? Tell us — and use a complete sentence!</div>
+      </div>
+      <div class="exit-card">
+        <div class="exit-num">3</div>
+        <div class="exit-desc">Post your blog draft in the class channel before Class 4 for peer feedback.</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;border-color:#4a2a90;background:#0d0f20">
+      <p style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#b09aea;margin-bottom:.5rem">What's next</p>
+      <p style="font-size:14px;color:#c8d8f0">In Class 4 you'll move into Lesson 2 of Unit 3. Your blog draft and World Cup research notes will both be useful — keep them!</p>
+    </div>
+
+    <div style="text-align:center;margin-top:1.5rem">
+      <div style="font-size:2rem;margin-bottom:.5rem">🌍✅</div>
+      <p style="color:#7eb3f5;font-size:14px">Great work today! See you next class.</p>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-nav" onclick="goTo(4)">← Speaking</button>
+      <button class="btn-nav" onclick="goTo(0)">↩ Back to start</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── NAVIGATION ──
+const TOTAL = 6;
+let currentSec = 0;
+function goTo(n){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sec'+n).classList.add('active');
+  currentSec = n;
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function updateProgress(){
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  for(let i=0;i<TOTAL;i++){
+    const d = document.createElement('div');
+    d.className = 'pb-dot' + (i<currentSec?' done':'') + (i===currentSec?' active':'');
+    d.onclick = ()=>goTo(i);
+    bar.appendChild(d);
+  }
+}
+updateProgress();
+
+// ── TIMERS ──
+const timers = {};
+function startTimer(id, secs){
+  if(timers[id]) clearInterval(timers[id]);
+  let rem = parseInt(document.getElementById(id).textContent.replace(':',''))||secs;
+  // re-init from display if already partially done
+  const parts = document.getElementById(id).textContent.split(':');
+  if(parts.length===2) rem = parseInt(parts[0])*60+parseInt(parts[1]);
+  else rem = secs;
+  timers[id] = setInterval(()=>{
+    rem--;
+    const el = document.getElementById(id);
+    if(!el){clearInterval(timers[id]);return;}
+    const m = Math.floor(rem/60), s = rem%60;
+    el.textContent = m+':'+(s<10?'0':'')+s;
+    el.classList.toggle('urgent', rem<=30);
+    if(rem<=0){clearInterval(timers[id]);el.textContent='0:00';}
+  },1000);
+}
+function resetTimer(id, secs){
+  if(timers[id]) clearInterval(timers[id]);
+  delete timers[id];
+  const el = document.getElementById(id);
+  if(el){const m=Math.floor(secs/60),s=secs%60;el.textContent=m+':'+(s<10?'0':'')+s;el.classList.remove('urgent');}
+}
+
+// ── PREFIX RACE ──
+const prefixData = [
+  {root:'believable',prefix:'un'},
+  {root:'clean',prefix:'un'},
+  {root:'polite',prefix:'im'},
+  {root:'correct',prefix:'in'},
+  {root:'formal',prefix:'in'},
+  {root:'natural',prefix:'un'},
+  {root:'comfortable',prefix:'un'},
+  {root:'possible',prefix:'im'}
+];
+let selectedPrefix = null;
+let prefixScores = 0;
+let prefixDone = {};
+
+function selectPrefix(p){
+  selectedPrefix = p.replace('-','');
+  document.querySelectorAll('.prefix-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('pfx-'+selectedPrefix).classList.add('selected');
+}
+
+function applyPrefix(idx){
+  if(!selectedPrefix){document.getElementById('prefix-feedback').textContent='👆 Choose a prefix first!';return;}
+  if(prefixDone[idx]) return;
+  const item = prefixData[idx];
+  const card = document.querySelector(`.pcard[data-idx="${idx}"]`);
+  const chosen = card.querySelector('.w-chosen');
+  if(selectedPrefix===item.prefix){
+    card.classList.add('correct');
+    chosen.textContent = item.prefix+'- ✓';
+    prefixDone[idx]=true;
+    prefixScores++;
+    document.getElementById('prefix-feedback').textContent='✅ Correct! '+item.prefix+'-'+item.root;
+  } else {
+    card.classList.add('wrong');
+    chosen.textContent = selectedPrefix+'- ✗';
+    setTimeout(()=>{card.classList.remove('wrong');chosen.textContent='';},600);
+    document.getElementById('prefix-feedback').textContent='❌ Try again!';
+  }
+  const scoreEl = document.getElementById('prefix-score');
+  scoreEl.style.display='inline';
+  scoreEl.textContent = prefixScores+' / '+prefixData.length;
+}
+
+function initPrefixGrid(){
+  const grid = document.getElementById('prefixGrid');
+  grid.innerHTML = '';
+  prefixData.forEach((item,i)=>{
+    const div = document.createElement('div');
+    div.className = 'word-card pcard';
+    div.dataset.idx = i;
+    div.innerHTML = `<div class="w-root">${item.root}</div><div class="w-chosen"></div>`;
+    div.onclick = ()=>applyPrefix(i);
+    grid.appendChild(div);
+  });
+  prefixScores=0; prefixDone={};
+  document.getElementById('prefix-score').style.display='none';
+  document.getElementById('prefix-feedback').textContent='';
+}
+initPrefixGrid();
+
+// ── MEANING MATCH ──
+const matchPairs = [
+  {id:'A',sentence:'"I remember eating strange food in Ethiopia."',meaning:'Memory of a past experience'},
+  {id:'B',sentence:'"Remember to bring a gift to dinner."',meaning:'Future reminder / obligation'},
+  {id:'C',sentence:'"I stopped eating meat 10 years ago."',meaning:'Ended a habit permanently'},
+  {id:'D',sentence:'"I stopped to appreciate the moment."',meaning:'Paused to do something else'},
+  {id:'E',sentence:'"We went on feeding each other for a while."',meaning:'Continued the same action'},
+  {id:'F',sentence:'"She went on to open her own restaurant."',meaning:'Moved on to a new action'},
+];
+let matchSelected = null;
+let matchedPairs = new Set();
+
+function initMatch(){
+  const sentences = [...matchPairs].sort(()=>Math.random()-.5);
+  const meanings  = [...matchPairs].sort(()=>Math.random()-.5);
+  const grid = document.getElementById('matchGrid');
+  grid.innerHTML = '';
+  matchSelected = null; matchedPairs = new Set();
+  document.getElementById('matchFeedback').textContent='';
+  document.getElementById('matchScore').textContent='';
+
+  sentences.forEach(p=>{
+    const d = document.createElement('div');
+    d.className='m-card';
+    d.dataset.id=p.id; d.dataset.type='sentence';
+    d.textContent=p.sentence;
+    d.onclick=()=>matchClick(d);
+    grid.appendChild(d);
+  });
+  meanings.forEach(p=>{
+    const d = document.createElement('div');
+    d.className='m-card';
+    d.dataset.id=p.id; d.dataset.type='meaning';
+    d.textContent=p.meaning;
+    d.onclick=()=>matchClick(d);
+    grid.appendChild(d);
+  });
+}
+
+function matchClick(el){
+  if(el.classList.contains('matched-a')||el.classList.contains('matched-b')) return;
+  if(!matchSelected){
+    matchSelected=el; el.classList.add('selected');
+  } else {
+    if(matchSelected===el){matchSelected.classList.remove('selected');matchSelected=null;return;}
+    const a=matchSelected, b=el;
+    if(a.dataset.id===b.dataset.id && a.dataset.type!==b.dataset.type){
+      a.classList.remove('selected'); a.classList.add('matched-a');
+      b.classList.add('matched-b');
+      matchedPairs.add(a.dataset.id);
+      document.getElementById('matchFeedback').style.color='#2ecc71';
+      document.getElementById('matchFeedback').textContent='✅ Match!';
+      document.getElementById('matchScore').textContent=matchedPairs.size+' / '+matchPairs.length+' matched';
+    } else {
+      a.classList.add('wrong-flash'); b.classList.add('wrong-flash');
+      document.getElementById('matchFeedback').style.color='#e74c3c';
+      document.getElementById('matchFeedback').textContent='❌ Not a match — try again!';
+      setTimeout(()=>{a.classList.remove('selected','wrong-flash');b.classList.remove('wrong-flash');},600);
+    }
+    matchSelected=null;
+  }
+}
+initMatch();
+
+// ── FILL IN THE BLANK ──
+const fibData = [
+  {before:"After working as a chef, Mariela went on",blank:"to buy",after:"her own restaurant.",verb:"buy",type:"inf"},
+  {before:"Do you remember",blank:"trying",after:"crocodile pizza in Australia?",verb:"try",type:"ger"},
+  {before:"Don't forget",blank:"to take",after:"a gift when invited for dinner.",verb:"take",type:"inf"},
+  {before:"I stopped",blank:"eating",after:"my lunch before getting back to work.",verb:"eat",type:"ger"},
+  {before:"You never forget",blank:"seeing",after:"Paris for the first time!",verb:"see",type:"ger"},
+  {before:"Did you remember",blank:"to buy",after:"a cake for Maria's birthday?",verb:"buy",type:"inf"},
+];
+
+function initFib(){
+  const c = document.getElementById('fibContainer');
+  c.innerHTML='';
+  fibData.forEach((item,i)=>{
+    const d = document.createElement('div');
+    d.className='fib-item';
+    d.innerHTML=`${i+1}. ${item.before} <input class="fib-input" id="fib${i}" placeholder="(${item.verb})"> ${item.after} <span class="fib-hint">(${item.type==='inf'?'infinitive':'gerund'})</span>`;
+    c.appendChild(d);
+  });
+}
+
+function checkFib(){
+  let correct=0;
+  fibData.forEach((item,i)=>{
+    const inp=document.getElementById('fib'+i);
+    const val=inp.value.trim().toLowerCase();
+    const ans=item.blank.toLowerCase();
+    if(val===ans){inp.classList.add('correct');inp.classList.remove('wrong');correct++;}
+    else{inp.classList.add('wrong');inp.classList.remove('correct');}
+  });
+  const r=document.getElementById('fibResult');
+  r.style.color=correct===fibData.length?'#2ecc71':'#f39c12';
+  r.textContent=correct===fibData.length?'🎉 Perfect! All correct!':'You got '+correct+'/'+fibData.length+' — check the highlighted ones.';
+}
+initFib();
+
+// ── VERB REVEAL ──
+function reveal(btn){
+  const m=btn.nextElementSibling;
+  m.style.display='block';
+  btn.style.display='none';
+}
+
+// ── WORD COUNT ──
+function countWords(){
+  const txt=document.getElementById('blogText').value.trim();
+  const count=txt?txt.split(/\s+/).length:0;
+  const el=document.getElementById('wordCount');
+  el.textContent=count+' words';
+  el.style.color=count>=150&&count<=200?'#2ecc71':count>200?'#e74c3c':'#7eb3f5';
+}
+
+// ── CHECKLIST ──
+function toggleCheck(el){el.classList.toggle('checked');}
+
+// ── SPINNER ──
+const countries=[
+  '🇧🇷 Brazil','🇦🇷 Argentina','🇫🇷 France','🇩🇪 Germany',
+  '🇪🇸 Spain','🇵🇹 Portugal','🇲🇦 Morocco','🇯🇵 Japan',
+  '🇰🇷 South Korea','🇳🇬 Nigeria','🇸🇳 Senegal','🇲🇽 Mexico',
+  '🇺🇸 USA','🇨🇦 Canada','🇬🇧 England','🇮🇹 Italy',
+  '🇳🇱 Netherlands','🇺🇾 Uruguay','🇨🇴 Colombia','🇨🇱 Chile'
+];
+let spinning=false;
+function spinCountry(){
+  if(spinning)return;
+  spinning=true;
+  const d=document.getElementById('spinnerDisplay');
+  let i=0, speed=50, max=30;
+  const run=()=>{
+    d.textContent=countries[Math.floor(Math.random()*countries.length)];
+    i++;
+    if(i<max){setTimeout(run,speed+(i*8));}
+    else{spinning=false;}
+  };
+  run();
+}
+</script>
+</body>
+</html>
